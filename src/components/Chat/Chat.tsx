@@ -3,11 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   convertToMessage,
   createCompletion,
+  listModels,
 } from "../../utils/ai";
 import { MODEL_CHAT_SMALL } from "../../utils/models";
 import {
   createDefaultAiConfig,
   getAiConfig as loadAiConfig,
+  modelFromSlug,
   saveAiConfig,
 } from "../../utils/aiConfigStorage";
 import { ChromeStorageManager } from "../../managers/Storage";
@@ -20,7 +22,7 @@ import { StyledMarkdown } from "../RenderMarkdown/StyledMarkdown";
 import { PreviewImage } from "../RenderMarkdown/RenderMarkdown";
 import { cacheLocation, generateRandomId } from "../../utils/lib";
 import { notify } from "../../utils/chromeFunctions";
-import { TConversation, TAIConfig } from "../../types";
+import { TConversation, TAIConfig, TModel } from "../../types";
 import {
   AI_CHAT_JOBS_KEY,
   deleteChatJob,
@@ -44,7 +46,7 @@ import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { Section } from "../Section/Section";
 import { AIInput } from "../AIInput/AIInput";
-import { ActionIcon, Button as MantineButton, Group, Modal, Stack, Text, Textarea as MantineTextarea, TextInput, Tooltip } from "@mantine/core";
+import { ActionIcon, Button as MantineButton, Divider, Group, Modal, Select as MantineSelect, Stack, Switch, Text, Textarea as MantineTextarea, TextInput, Title, Tooltip } from "@mantine/core";
 import { useNavigate } from "react-router";
 import { IconCheck } from "@tabler/icons-react";
 
@@ -300,11 +302,16 @@ export const Chat = () => {
     setAiConfig(config);
   };
 
-  const updateAiConfig = async (newConfig: TAIConfig) => {
-    setAiConfig(newConfig);
-    await saveAiConfig(newConfig);
+  const updateAiConfig = async (partial: Partial<TAIConfig>) => {
+    const saved = await saveAiConfig(partial);
+    setAiConfig(saved);
     notify(t("aiConfigUpdated"), "✅");
     setActiveTab("chat");
+  };
+
+  const openChatConfig = async () => {
+    setAiConfig(await loadAiConfig());
+    setActiveTab("config");
   };
 
   const showConversation = (
@@ -528,9 +535,11 @@ export const Chat = () => {
           />
           <Button
             className={`padding-5 ${activeTab === "config" ? "bg-active" : ""}`}
-            onClick={() => setActiveTab("config")}
-            svg={SVGS.ai}
-            title={t("systemPrompt")}
+            onClick={() => {
+              void openChatConfig();
+            }}
+            svg={SVGS.gear}
+            title={t("chatConfig")}
           />
           <Button
             className="padding-5"
@@ -538,8 +547,8 @@ export const Chat = () => {
               void cacheLocation("/config?section=ai");
               navigate("/config?section=ai");
             }}
-            svg={SVGS.gear}
-            title={t("settings")}
+            svg={SVGS.config}
+            title={t("settingsAi")}
           />
         </>
       }
@@ -563,8 +572,9 @@ export const Chat = () => {
       )}
       {activeTab === "config" && (
         <AIConfig
-          key={aiConfig.systemPrompt}
+          key={`${aiConfig.systemPrompt}\0${aiConfig.model.slug}\0${aiConfig.autoSaveConversations}\0${aiConfig.notifyChatFinished}`}
           aiConfig={aiConfig}
+          apiKey={apiKey}
           updateAiConfig={updateAiConfig}
           close={() => setActiveTab("chat")}
         />
@@ -684,35 +694,112 @@ export const Chat = () => {
 
 const AIConfig = ({
   aiConfig,
+  apiKey,
   updateAiConfig,
   close,
 }: {
   aiConfig: TAIConfig;
-  updateAiConfig: (newConfig: TAIConfig) => void;
+  apiKey: string;
+  updateAiConfig: (partial: Partial<TAIConfig>) => void;
   close: () => void;
 }) => {
   const { t } = useTranslation();
   const [systemPrompt, setSystemPrompt] = useState(aiConfig.systemPrompt);
+  const [model, setModel] = useState<TModel>(aiConfig.model);
+  const [autoSaveConversations, setAutoSaveConversations] = useState(
+    aiConfig.autoSaveConversations
+  );
+  const [notifyChatFinished, setNotifyChatFinished] = useState(
+    aiConfig.notifyChatFinished
+  );
+  const [models, setModels] = useState<TModel[]>([]);
+
+  useEffect(() => {
+    if (!apiKey) return;
+    let cancelled = false;
+    listModels(apiKey)
+      .then((next) => {
+        if (!cancelled) setModels(next);
+      })
+      .catch(() => {
+        if (!cancelled) setModels([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiKey]);
+
+  const modelOptions = useMemo(() => {
+    const list = models.some((item) => item.slug === model.slug)
+      ? models
+      : [model, ...models];
+    return list.map((item) => ({ label: item.name, value: item.slug }));
+  }, [models, model]);
 
   const finishConfig = () => {
-    updateAiConfig({ ...aiConfig, systemPrompt });
+    updateAiConfig({
+      systemPrompt,
+      model,
+      autoSaveConversations,
+      notifyChatFinished,
+    });
   };
 
   return (
     <Section
       className="bg-gradient"
-      headerLeft={<h3 className="font-mono">{t("systemPrompt")}</h3>}
+      headerLeft={<h3 className="font-mono">{t("chatConfig")}</h3>}
       close={close}
     >
       <Stack p="md" gap="lg">
-        <MantineTextarea
-          variant="filled"
-          value={systemPrompt}
-          autosize
-          minRows={4}
-          maxRows={10}
-          onChange={(e) => setSystemPrompt(e.target.value)}
-        />
+        <Stack gap="xs">
+          <Title order={5}>{t("systemPrompt")}</Title>
+          <MantineTextarea
+            variant="filled"
+            value={systemPrompt}
+            autosize
+            minRows={4}
+            maxRows={10}
+            onChange={(e) => setSystemPrompt(e.target.value)}
+          />
+        </Stack>
+
+        <Divider />
+
+        <Stack gap="xs">
+          <Title order={5}>{t("model")}</Title>
+          <MantineSelect
+            variant="filled"
+            data={modelOptions}
+            value={model.slug}
+            searchable
+            onChange={(value) => {
+              if (!value) return;
+              setModel(models.find((item) => item.slug === value) ?? modelFromSlug(value));
+            }}
+          />
+        </Stack>
+
+        <Divider />
+
+        <Stack gap="xs">
+          <Title order={5}>{t("conversationsConfig")}</Title>
+          <Switch
+            label={t("autoSaveConversations")}
+            checked={autoSaveConversations}
+            onChange={(event) =>
+              setAutoSaveConversations(event.currentTarget.checked)
+            }
+          />
+          <Switch
+            label={t("notifyChatFinished")}
+            checked={notifyChatFinished}
+            onChange={(event) =>
+              setNotifyChatFinished(event.currentTarget.checked)
+            }
+          />
+        </Stack>
+
         <MantineButton fullWidth leftSection={SVGS.save} onClick={finishConfig}>
           {t("finishConfig")}
         </MantineButton>

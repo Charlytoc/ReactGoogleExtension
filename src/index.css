@@ -62,6 +62,12 @@ a:hover {
 }
 
 /* Default (and extension toolbar popup): fixed chrome dimensions */
+html,
+body {
+  min-width: var(--extension-width);
+  min-height: var(--extension-height);
+}
+
 body {
   width: var(--extension-width);
   height: var(--extension-height);
