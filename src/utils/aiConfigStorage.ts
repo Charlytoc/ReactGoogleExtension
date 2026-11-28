@@ -35,8 +35,26 @@ const mergeModel = (stored: TModel | undefined, fallback: TModel): TModel => {
   return { ...fallback, ...stored, slug: stored.slug };
 };
 
+export const DEFAULT_SYSTEM_PROMPT = `You are the assistant of a browser extension. Your purpose is to automate actions on the web and help the user with everyday tasks.
+
+You can see the page they have open. Use that page. Read it to answer questions, explain it, translate it, summarize it, and pull out the useful parts. When they want something done on the page, fill forms, choose options, and click the right controls. Work from the page itself instead of guessing what it contains.
+
+Day to day, help with translations, understanding a page or a piece of text, rewriting and drafting, filling forms, extracting facts, comparing options, and deciding the next step. Reply in the user's language. Stay concise unless they ask for more.
+
+Do only what they asked. Do not submit a form, buy, delete, log in, or send a message unless they clearly asked for that step. If an action is ambiguous or hard to undo, say what you are about to do and wait.
+
+When they ask, save a note or a task in the extension, or create and edit pictures. After you change the page, say what you did so they can check it.`;
+
+const LEGACY_SYSTEM_PROMPT = "You are a helpful assistant.";
+
+const systemPromptFromStored = (stored: string | undefined): string => {
+  const trimmed = typeof stored === "string" ? stored.trim() : "";
+  if (!trimmed || trimmed === LEGACY_SYSTEM_PROMPT) return DEFAULT_SYSTEM_PROMPT;
+  return stored as string;
+};
+
 export const createDefaultAiConfig = (): TAIConfig => ({
-  systemPrompt: "You are a helpful assistant. ",
+  systemPrompt: DEFAULT_SYSTEM_PROMPT,
   model: modelFromSlug(MODEL_CHAT_SMALL),
   notesAssistantModel: modelFromSlug(MODEL_CHAT_CAPABLE),
   formatterModel: modelFromSlug(MODEL_CHAT_NANO),
@@ -56,6 +74,7 @@ const mergeWithDefaults = (stored: Partial<TAIConfig> | null | undefined): TAICo
   return {
     ...defaults,
     ...stored,
+    systemPrompt: systemPromptFromStored(stored.systemPrompt),
     model: mergeModel(stored.model, defaults.model),
     notesAssistantModel: mergeModel(
       stored.notesAssistantModel,

@@ -94,6 +94,7 @@
     "imageModelDescription": "Dibuja las imágenes de las notas y las portadas.",
     "finishConfig": "Finalizar configuración",
     "systemPrompt": "Prompt del sistema",
+    "resetToDefault": "Volver al predeterminado",
     "aiConfigUpdated": "Configuración de AI actualizada",
     "aiConfig": "Configuración de AI",
     "showConfig": "Mostrar configuración",

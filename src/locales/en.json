@@ -94,6 +94,7 @@
     "imageModelDescription": "Draws note images and covers.",
     "finishConfig": "Finish configuration",
     "systemPrompt": "System prompt",
+    "resetToDefault": "Reset to default",
     "aiConfigUpdated": "AI configuration updated",
     "aiConfig": "AI Config",
     "showConfig": "Show configuration",

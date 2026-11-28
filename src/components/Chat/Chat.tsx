@@ -8,6 +8,7 @@ import {
 import { MODEL_CHAT_SMALL } from "../../utils/models";
 import {
   createDefaultAiConfig,
+  DEFAULT_SYSTEM_PROMPT,
   getAiConfig as loadAiConfig,
   modelFromSlug,
   saveAiConfig,
@@ -70,7 +71,7 @@ const generateConversationTitle = async (context: string, apiKey: string) => {
 };
 
 const defaultMessages: TMessage[] = [
-  { role: "system", content: "You are a helpful assistant." },
+  { role: "system", content: DEFAULT_SYSTEM_PROMPT },
 ];
 
 const readFileAsAttachment = (file: File): Promise<TChatAttachment> => {
@@ -753,13 +754,23 @@ const AIConfig = ({
     >
       <Stack p="md" gap="lg">
         <Stack gap="xs">
-          <Title order={5}>{t("systemPrompt")}</Title>
+          <Group justify="space-between" align="center" wrap="nowrap">
+            <Title order={5}>{t("systemPrompt")}</Title>
+            <MantineButton
+              variant="light"
+              size="xs"
+              disabled={systemPrompt === DEFAULT_SYSTEM_PROMPT}
+              onClick={() => setSystemPrompt(DEFAULT_SYSTEM_PROMPT)}
+            >
+              {t("resetToDefault")}
+            </MantineButton>
+          </Group>
           <MantineTextarea
             variant="filled"
             value={systemPrompt}
             autosize
-            minRows={4}
-            maxRows={10}
+            minRows={6}
+            maxRows={16}
             onChange={(e) => setSystemPrompt(e.target.value)}
           />
         </Stack>
