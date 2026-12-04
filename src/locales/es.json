@@ -219,6 +219,7 @@
     "continueWithAI": "Continuar con AI",
     "startNewNoteChat": "Empezar un chat nuevo",
     "startNewNoteChatConfirm": "¿Empezar de nuevo? Esto borra el historial del chat de la nota.",
+    "noteAssistantPlaceholder": "Pregunta por esta nota, o toma notas de la página abierta",
     "noteAssistantWorking": "El asistente está trabajando…",
     "noteAssistantDone": "¡Respuesta del asistente lista!",
     "noteAssistantFailed": "El asistente de la nota falló",

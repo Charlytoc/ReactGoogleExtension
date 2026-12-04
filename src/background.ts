@@ -352,11 +352,12 @@ const runNoteAssistantJob = async (
     );
 
     const priorMessages: TMessage[] = existingConversation?.messages ?? [];
-    const systemPrompt = buildNoteAssistantSystemPrompt(note);
+    const systemPrompt = buildNoteAssistantSystemPrompt(note, request.pageUrl);
     const inputMessages = withUpdatedSystemPrompt(systemPrompt, priorMessages);
 
     const tools = createNoteAssistantTools({
       noteId: request.noteId,
+      tabId: request.tabId,
       enqueueImageJob: runNoteImageJob,
     });
     const functionMap = createToolsMap(tools);

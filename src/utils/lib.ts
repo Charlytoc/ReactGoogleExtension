@@ -47,6 +47,59 @@ export const transformToMinutes = (amount: number, unit: string) => {
   return amount;
 };
 
+const isWebPageUrl = (url: string): boolean =>
+  url.length > 0 &&
+  !url.startsWith("chrome-extension://") &&
+  !url.startsWith("chrome://") &&
+  !url.startsWith("edge://") &&
+  !url.startsWith("about:");
+
+const pageFromTab = (
+  tab: chrome.tabs.Tab | undefined
+): { tabId: number; pageUrl: string } | undefined => {
+  const pageUrl = tab?.url || tab?.pendingUrl || "";
+  if (tab?.id == null || !isWebPageUrl(pageUrl)) return undefined;
+  return { tabId: tab.id, pageUrl };
+};
+
+export const getActivePageTab = (): Promise<{
+  tabId?: number;
+  pageUrl?: string;
+}> => {
+  return new Promise((resolve) => {
+    if (typeof chrome === "undefined" || !chrome.tabs?.query) {
+      resolve({});
+      return;
+    }
+
+    chrome.tabs.query({ active: true, lastFocusedWindow: true }, (tabs) => {
+      if (chrome.runtime.lastError) {
+        resolve({});
+        return;
+      }
+      const focused = pageFromTab(tabs[0]);
+      if (focused) {
+        resolve(focused);
+        return;
+      }
+
+      chrome.tabs.query({ active: true }, (activeTabs) => {
+        if (chrome.runtime.lastError) {
+          resolve({});
+          return;
+        }
+        const pages = activeTabs
+          .map((tab) => pageFromTab(tab))
+          .filter((tab): tab is { tabId: number; pageUrl: string } => !!tab);
+        const newest = activeTabs
+          .filter((tab) => pages.some((page) => page.tabId === tab.id))
+          .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+        resolve(pageFromTab(newest) ?? {});
+      });
+    });
+  });
+};
+
 const resolveTab = async (
   tabId?: number
 ): Promise<{ id: number; url: string }> => {

@@ -219,6 +219,7 @@
     "continueWithAI": "Continue with AI",
     "startNewNoteChat": "Start a new chat",
     "startNewNoteChatConfirm": "Start over? This deletes the note chat history.",
+    "noteAssistantPlaceholder": "Ask about this note, or take notes from the open page",
     "noteAssistantWorking": "Assistant is working…",
     "noteAssistantDone": "Assistant reply ready!",
     "noteAssistantFailed": "Note assistant failed",

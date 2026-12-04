@@ -1,7 +1,7 @@
 import type { FunctionTool } from "openai/resources/responses/responses";
 import type { TNode, TNodeType, TNote } from "../types";
 import { toolify, TTool } from "./ai";
-import { generateRandomId } from "./lib";
+import { extractPageData, generateRandomId } from "./lib";
 import { saveImageJob, type TGenerateNoteImageMessage } from "./imageJobs";
 import { migrateNote, nodesToMarkdown } from "./tags";
 
@@ -73,13 +73,46 @@ ${noteContext}`;
 
 export type TNoteAssistantToolDeps = {
   noteId: string;
+  tabId?: number;
   enqueueImageJob: (request: TGenerateNoteImageMessage) => Promise<void>;
 };
 
 export const createNoteAssistantTools = (
   deps: TNoteAssistantToolDeps
 ): TTool[] => {
-  const { noteId, enqueueImageJob } = deps;
+  const { noteId, tabId, enqueueImageJob } = deps;
+
+  const getWebsiteContent = toolify(
+    async (args: { start: number; end: number }) => {
+      if (tabId == null) {
+        return "No web page is available to read. The user may be looking at this extension. Ask them to focus the page they want notes from and try again.";
+      }
+      const start = Math.min(1, Math.max(0, Number(args.start) || 0));
+      let end = Math.min(1, Math.max(start, Number(args.end) || start));
+      if (end - start > 0.3) end = Math.min(1, start + 0.3);
+      try {
+        const { url, content } = await extractPageData(start, end, tabId);
+        return JSON.stringify({ url, content });
+      } catch (error) {
+        return (
+          "There was an error trying to read the page. the error was: " +
+          error
+        );
+      }
+    },
+    "getWebsiteContent",
+    "Read the text of the browser page the user has open. start and end are fractions of the page from 0 to 1. One call returns at most 0.3 of the page, so read it in slices. Use this before writing notes taken from the page.",
+    {
+      start: {
+        type: "number",
+        description: "Start of the slice, from 0 to 1",
+      },
+      end: {
+        type: "number",
+        description: "End of the slice, from 0 to 1. At most 0.3 after start.",
+      },
+    }
+  );
 
   const updateNode = toolify(
     async (args: { nodeId: string; content: string; nodeType?: string }) => {
@@ -287,6 +320,7 @@ export const createNoteAssistantTools = (
   );
 
   return [
+    getWebsiteContent,
     updateNode,
     insertNode,
     deleteNode,

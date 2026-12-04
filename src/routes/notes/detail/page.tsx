@@ -5,7 +5,12 @@ import { TBackgroundType, TMessage, TNodeType, TNote } from "../../../types";
 import { Button } from "../../../components/Button/Button";
 import { SVGS } from "../../../assets/svgs";
 import { useTranslation } from "react-i18next";
-import { buildBackground, cacheLocation, generateRandomId } from "../../../utils/lib";
+import {
+  buildBackground,
+  cacheLocation,
+  generateRandomId,
+  getActivePageTab,
+} from "../../../utils/lib";
 import { openExtensionRouteInNewTab } from "../../../utils/chromeFunctions";
 import { Section } from "../../../components/Section/Section";
 import { useStore } from "../../../managers/store";
@@ -234,9 +239,12 @@ const Prompter = ({
       });
       setConversationId(saved.id);
 
+      const page = await getActivePageTab();
       await enqueueNoteAssistantJob({
         noteId,
         userMessage: trimmedMessage,
+        tabId: page.tabId,
+        pageUrl: page.pageUrl,
       });
       setState((prev) => ({ ...prev, isAssistantPending: true }));
     } catch (error) {
@@ -321,6 +329,7 @@ const Prompter = ({
                 value={state.userMessage}
                 onChange={(value) => setState({ ...state, userMessage: value })}
                 onSubmit={handleGenerate}
+                placeholder={t("noteAssistantPlaceholder")}
                 isLoading={state.isAssistantPending}
                 autoFocus
                 multiline

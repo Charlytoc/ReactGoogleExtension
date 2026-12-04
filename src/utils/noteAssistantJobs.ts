@@ -16,6 +16,8 @@ export type TNoteAssistantJobStatus = "pending" | "error";
 export type TNoteAssistantJob = {
   noteId: string;
   userMessage: string;
+  tabId?: number;
+  pageUrl?: string;
   status: TNoteAssistantJobStatus;
   error?: string;
   createdAt: string;
@@ -27,6 +29,8 @@ export type TGenerateNoteAssistantTurnMessage = {
   action: "generateNoteAssistantTurn";
   noteId: string;
   userMessage: string;
+  tabId?: number;
+  pageUrl?: string;
 };
 
 export const isNoteAssistantJobStale = (job: {
@@ -62,6 +66,8 @@ export const deleteNoteAssistantJob = async (noteId: string): Promise<void> => {
 export const enqueueNoteAssistantJob = async (params: {
   noteId: string;
   userMessage: string;
+  tabId?: number;
+  pageUrl?: string;
 }): Promise<void> => {
   await saveNoteAssistantJob({
     noteId: params.noteId,
